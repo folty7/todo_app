@@ -5,6 +5,7 @@ import TodoForm from '../components/TodoForm.vue'
 import TodoList from '../components/TodoList.vue'
 import TodoFilters from '../components/TodoFilters.vue'
 import TodoStats from '../components/TodoStats.vue'
+import TodoPagination from '../components/TodoPagination.vue'
 
 const store = useTodoStore()
 
@@ -21,6 +22,7 @@ onMounted(() => {
       <TodoForm />
       <TodoFilters />
       <TodoList />
+      <TodoPagination />
       <TodoStats />
     </div>
   </main>

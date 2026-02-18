@@ -6,7 +6,9 @@ export const useTodoStore = defineStore('todo', {
     todos: [],
     loading: false,
     error: null,
-    filter: 'all'
+    filter: 'all',
+    currentPage: 1,
+    itemsPerPage: 20
   }),
 
   getters: {
@@ -14,6 +16,16 @@ export const useTodoStore = defineStore('todo', {
       if (state.filter === 'active') return state.todos.filter(t => !t.completed)
       if (state.filter === 'completed') return state.todos.filter(t => t.completed)
       return state.todos
+    },
+
+    paginatedTodos: (state) => {
+      const start = (state.currentPage - 1) * state.itemsPerPage
+      const end = start + state.itemsPerPage
+      return state.filteredTodos.slice(start, end)
+    },
+
+    totalPages: (state) => {
+      return Math.ceil(state.filteredTodos.length / state.itemsPerPage)
     },
     
     stats: (state) => {
@@ -38,7 +50,7 @@ export const useTodoStore = defineStore('todo', {
           this.todos = JSON.parse(stored)
         } else {
           // Fetch from API
-          const response = await axios.get('https://jsonplaceholder.typicode.com/todos?_limit=20')
+          const response = await axios.get('https://jsonplaceholder.typicode.com/todos')
           this.todos = response.data
         }
       } catch (err) {
@@ -52,17 +64,8 @@ export const useTodoStore = defineStore('todo', {
     async addTodo(title) {
       if (!title.trim()) return
 
-      const tempId = Date.now()
-      const newTodo = {
-        userId: 1,
-        id: tempId,
-        title,
-        completed: false
-      }
-
-      // Optimistic update
-      this.todos.unshift(newTodo)
-      this.saveToLocalStorage()
+      this.loading = true
+      this.error = null
 
       try {
         const response = await axios.post('https://jsonplaceholder.typicode.com/todos', {
@@ -70,13 +73,25 @@ export const useTodoStore = defineStore('todo', {
           title,
           completed: false
         })
-        // Update ID from server response if needed, though for this mock API ID specific
-        // logic might conflict with local IDs. We'll keep our optimistic update.
+        
+        // Use the ID from the server response if possible, but JSONPlaceholder returns 201 
+        // for all new items which causes key collisions. We'll use Date.now() for unique IDs 
+        // but wait for the "server response" success before updating UI.
+        const newTodo = {
+          userId: 1,
+          id: Date.now(),
+          title,
+          completed: false
+        }
+
+        this.todos.unshift(newTodo)
+        this.saveToLocalStorage()
+        this.currentPage = 1
       } catch (err) {
         this.error = 'Failed to add todo'
-        // Rollback
-        this.todos = this.todos.filter(t => t.id !== tempId)
         console.error(err)
+      } finally {
+        this.loading = false
       }
     },
 
@@ -84,41 +99,59 @@ export const useTodoStore = defineStore('todo', {
       const todo = this.todos.find(t => t.id === id)
       if (!todo) return
 
-      // Optimistic updatre
-      const originalState = todo.completed
-      todo.completed = !todo.completed
-      this.saveToLocalStorage()
+      this.loading = true
+      this.error = null
 
       try {
         await axios.patch(`https://jsonplaceholder.typicode.com/todos/${id}`, {
-          completed: todo.completed
+          completed: !todo.completed
         })
+        
+        // Update state only after successful API call
+        todo.completed = !todo.completed
+        this.saveToLocalStorage()
       } catch (err) {
         this.error = 'Failed to update todo'
-        todo.completed = originalState // Rollback
         console.error(err)
+      } finally {
+        this.loading = false
       }
     },
 
     async removeTodo(id) {
-      const index = this.todos.findIndex(t => t.id === id)
-      if (index === -1) return
-
-      const deletedTodo = this.todos[index]
-      this.todos.splice(index, 1)
-      this.saveToLocalStorage()
+      this.loading = true
+      this.error = null
 
       try {
         await axios.delete(`https://jsonplaceholder.typicode.com/todos/${id}`)
+        
+        // Update state only after successful API call
+        const index = this.todos.findIndex(t => t.id === id)
+        if (index !== -1) {
+          this.todos.splice(index, 1)
+          this.saveToLocalStorage()
+          
+          if (this.paginatedTodos.length === 0 && this.currentPage > 1) {
+            this.currentPage--
+          }
+        }
       } catch (err) {
         this.error = 'Failed to delete todo'
-        this.todos.splice(index, 0, deletedTodo) // Rollback
         console.error(err)
+      } finally {
+        this.loading = false
       }
     },
 
     setFilter(filter) {
       this.filter = filter
+      this.currentPage = 1
+    },
+    
+    setPage(page) {
+      if (page >= 1 && page <= this.totalPages) {
+        this.currentPage = page
+      }
     },
 
     saveToLocalStorage() {

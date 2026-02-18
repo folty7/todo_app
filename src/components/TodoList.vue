@@ -1,14 +1,15 @@
 <script setup>
 import { useTodoStore } from '../stores/todo'
 import TodoItem from './TodoItem.vue'
+import LoadingSpinner from './LoadingSpinner.vue'
 
 const store = useTodoStore()
 </script>
 
 <template>
   <div class="mt-8">
-    <div v-if="store.loading" class="text-center py-8 text-emerald-600 font-medium">
-      Loading todos...
+    <div v-if="store.loading">
+      <LoadingSpinner />
     </div>
     
     <div v-else-if="store.error" class="text-center py-4 text-red-600 bg-red-50 rounded-lg border border-red-200">
@@ -28,7 +29,7 @@ const store = useTodoStore()
       move-class="transition-all duration-500 ease-in-out"
       class="space-y-3 relative"
     >
-      <li v-for="todo in store.filteredTodos" :key="todo.id" class="w-full">
+      <li v-for="todo in store.paginatedTodos" :key="todo.id" class="w-full">
         <TodoItem :todo="todo" />
       </li>
     </TransitionGroup>
