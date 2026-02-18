@@ -91,12 +91,12 @@ export const useTodoStore = defineStore('todo', {
           completed: false
         })
         
-        // Use the ID from the server response if possible, but JSONPlaceholder returns 201 
-        // for all new items which causes key collisions (duplicate keys).
-        // Solution: Use a client-side generator to ensure uniqueness for this demo.
+        console.log('Server Payload ID Proof:', response.data)
+        // Note: response.data.id will reliably be 201 for every request, 
+        // Solution: client side generator to ensure uniqueness and avoiding key collisions.
         const newTodo = {
           userId: 1,
-          id: Date.now() + Math.random(), // Ensuring uniqueness better than just Date.now()
+          id: Date.now() + Math.random(),
           title,
           completed: false
         }
