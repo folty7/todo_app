@@ -1,19 +1,21 @@
 <script setup>
+import { useTodoStore } from '../stores/todo'
 import TodoItem from './TodoItem.vue'
 
-defineProps({
-  todos: {
-    type: Array,
-    required: true
-  }
-})
-
-const emit = defineEmits(['toggle-todo', 'remove-todo'])
+const store = useTodoStore()
 </script>
 
 <template>
   <div class="mt-8">
-    <div v-if="todos.length === 0" class="text-center py-12 text-gray-500 bg-gray-50/50 rounded-lg border-2 border-dashed border-gray-200">
+    <div v-if="store.loading" class="text-center py-8 text-emerald-600 font-medium">
+      Loading todos...
+    </div>
+    
+    <div v-else-if="store.error" class="text-center py-4 text-red-600 bg-red-50 rounded-lg border border-red-200">
+      {{ store.error }}
+    </div>
+
+    <div v-else-if="store.filteredTodos.length === 0" class="text-center py-12 text-gray-500 bg-gray-50/50 rounded-lg border-2 border-dashed border-gray-200">
       <p>No todos yet! Add one above.</p>
     </div>
 
@@ -26,12 +28,8 @@ const emit = defineEmits(['toggle-todo', 'remove-todo'])
       move-class="transition-all duration-500 ease-in-out"
       class="space-y-3 relative"
     >
-      <li v-for="todo in todos" :key="todo.id" class="w-full">
-        <TodoItem 
-          :todo="todo"
-          @toggle="emit('toggle-todo', $event)" 
-          @remove="emit('remove-todo', $event)"
-        />
+      <li v-for="todo in store.filteredTodos" :key="todo.id" class="w-full">
+        <TodoItem :todo="todo" />
       </li>
     </TransitionGroup>
   </div>

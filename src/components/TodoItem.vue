@@ -1,4 +1,6 @@
 <script setup>
+import { useTodoStore } from '../stores/todo'
+
 defineProps({
   todo: {
     type: Object,
@@ -6,7 +8,7 @@ defineProps({
   }
 })
 
-const emit = defineEmits(['toggle', 'remove'])
+const store = useTodoStore()
 </script>
 
 <template>
@@ -18,7 +20,7 @@ const emit = defineEmits(['toggle', 'remove'])
       <input 
         type="checkbox" 
         :checked="todo.completed"
-        @change="emit('toggle', todo.id)"
+        @change="store.toggleTodo(todo.id)"
         class="appearance-none w-5 h-5 border-2 border-gray-300 rounded checked:bg-emerald-600 checked:border-emerald-600 transition-colors cursor-pointer"
       />
       <svg 
@@ -41,7 +43,7 @@ const emit = defineEmits(['toggle', 'remove'])
     
     <button 
       class="text-gray-400 hover:text-red-500 hover:bg-red-50 rounded p-1 transition-colors text-2xl leading-none pb-2" 
-      @click="emit('remove', todo.id)" 
+      @click="store.removeTodo(todo.id)" 
       title="Delete todo"
     >
       &times;

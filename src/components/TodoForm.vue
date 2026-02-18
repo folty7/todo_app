@@ -1,13 +1,14 @@
 <script setup>
 import { ref } from 'vue'
+import { useTodoStore } from '../stores/todo'
 
-const emit = defineEmits(['add-todo'])
+const store = useTodoStore()
 const newTodo = ref('')
 
 function handleSubmit() {
   const title = newTodo.value.trim()
   if (title) {
-    emit('add-todo', title)
+    store.addTodo(title)
     newTodo.value = ''
   }
 }
