@@ -6,7 +6,7 @@ export const useTodoStore = defineStore('todo', {
     todos: [],
     loading: false,
     error: null,
-    filter: 'all',
+    filter: 'all', // 'all' | 'active' | 'completed'
     currentPage: 1,
     itemsPerPage: 20
   }),
@@ -40,6 +40,9 @@ export const useTodoStore = defineStore('todo', {
   },
 
   actions: {
+    /**
+     * Initializes the store by loading from localStorage or fetching from API
+     */
     async fetchTodos() {
       this.loading = true
       this.error = null
@@ -61,6 +64,20 @@ export const useTodoStore = defineStore('todo', {
       }
     },
 
+    /**
+     * Adds a new todo item.
+     * Uses PESSIMISTIC update pattern:
+     * 1. Send request to API (Post payload does NOT include ID, as server generates it)
+     * 2. Wait for success
+     * 3. Update local state
+     * 
+     * Rationale for ID generation:
+     * JSONPlaceholder always returns ID 201 for new items, which causes key collision errors locally.
+     * In a real app, the server would return a unique UUID/ID.
+     * Here, we simulate that unique ID using Date.now() + random() to ensure robustness.
+     * 
+     * @param {string} title 
+     */
     async addTodo(title) {
       if (!title.trim()) return
 
@@ -75,11 +92,11 @@ export const useTodoStore = defineStore('todo', {
         })
         
         // Use the ID from the server response if possible, but JSONPlaceholder returns 201 
-        // for all new items which causes key collisions. We'll use Date.now() for unique IDs 
-        // but wait for the "server response" success before updating UI.
+        // for all new items which causes key collisions (duplicate keys).
+        // Solution: Use a client-side generator to ensure uniqueness for this demo.
         const newTodo = {
           userId: 1,
-          id: Date.now(),
+          id: Date.now() + Math.random(), // Ensuring uniqueness better than just Date.now()
           title,
           completed: false
         }
@@ -107,11 +124,37 @@ export const useTodoStore = defineStore('todo', {
           completed: !todo.completed
         })
         
-        // Update state only after successful API call
+        // Update state only after successful API call (Pessimistic update)
+        // This ensures the UI reflects the actual server state
         todo.completed = !todo.completed
         this.saveToLocalStorage()
       } catch (err) {
         this.error = 'Failed to update todo'
+        console.error(err)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async editTodo(id, newTitle) {
+      if (!newTitle.trim()) return
+
+      const todo = this.todos.find(t => t.id === id)
+      if (!todo) return
+
+      this.loading = true
+      this.error = null
+
+      try {
+        await axios.patch(`https://jsonplaceholder.typicode.com/todos/${id}`, {
+          title: newTitle
+        })
+        
+        // Update state only after successful API call
+        todo.title = newTitle
+        this.saveToLocalStorage()
+      } catch (err) {
+        this.error = 'Failed to update todo title'
         console.error(err)
       } finally {
         this.loading = false
@@ -125,7 +168,7 @@ export const useTodoStore = defineStore('todo', {
       try {
         await axios.delete(`https://jsonplaceholder.typicode.com/todos/${id}`)
         
-        // Update state only after successful API call
+        // Update state only after successful API call (Pessimistic update)
         const index = this.todos.findIndex(t => t.id === id)
         if (index !== -1) {
           this.todos.splice(index, 1)

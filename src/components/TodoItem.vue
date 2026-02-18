@@ -1,7 +1,8 @@
 <script setup>
+import { ref, nextTick } from 'vue'
 import { useTodoStore } from '../stores/todo'
 
-defineProps({
+const props = defineProps({
   todo: {
     type: Object,
     required: true
@@ -9,6 +10,29 @@ defineProps({
 })
 
 const store = useTodoStore()
+const isEditing = ref(false)
+const editTitle = ref('')
+const editInput = ref(null)
+
+function startEditing() {
+  editTitle.value = props.todo.title
+  isEditing.value = true
+  nextTick(() => {
+    editInput.value?.focus()
+  })
+}
+
+function saveEdit() {
+  if (isEditing.value && editTitle.value.trim() !== props.todo.title) {
+    store.editTodo(props.todo.id, editTitle.value)
+  }
+  isEditing.value = false
+}
+
+function cancelEdit() {
+  isEditing.value = false
+  editTitle.value = props.todo.title
+}
 </script>
 
 <template>
@@ -34,19 +58,45 @@ const store = useTodoStore()
       </svg>
     </label>
     
-    <span 
-      class="flex-1 mx-4 text-base break-all transition-colors"
-      :class="todo.completed ? 'line-through text-gray-400' : 'text-gray-700'"
-    >
-      {{ todo.title }}
-    </span>
+    <div class="flex-1 mx-4">
+      <input 
+        v-if="isEditing"
+        ref="editInput"
+        v-model="editTitle"
+        @blur="saveEdit"
+        @keyup.enter="saveEdit"
+        @keyup.escape="cancelEdit"
+        type="text"
+        class="w-full px-2 py-1 text-base border border-emerald-500 rounded focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+      />
+      <span 
+        v-else
+        class="block text-base break-all transition-colors cursor-text"
+        :class="todo.completed ? 'line-through text-gray-400' : 'text-gray-700'"
+        @dblclick="startEditing"
+      >
+        {{ todo.title }}
+      </span>
+    </div>
     
-    <button 
-      class="text-gray-400 hover:text-red-500 hover:bg-red-50 rounded p-1 transition-colors text-2xl leading-none pb-2" 
-      @click="store.removeTodo(todo.id)" 
-      title="Delete todo"
-    >
-      &times;
-    </button>
+    <div class="flex gap-2">
+      <button 
+        class="text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded p-1 transition-colors"
+        @click="startEditing"
+        title="Edit todo"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+      </button>
+
+      <button 
+        class="text-gray-400 hover:text-red-500 hover:bg-red-50 rounded p-1 transition-colors text-2xl leading-none pb-1 h-7 flex items-center" 
+        @click="store.removeTodo(todo.id)" 
+        title="Delete todo"
+      >
+        &times;
+      </button>
+    </div>
   </div>
 </template>

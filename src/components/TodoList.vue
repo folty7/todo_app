@@ -20,6 +20,12 @@ const store = useTodoStore()
       <p>No todos yet! Add one above.</p>
     </div>
 
+    <!-- 
+      TransitionGroup handles the list animations:
+      - enter: sliding in from the left
+      - leave: sliding out to the left
+      - move: smooth reordering when items are added/removed/filtered
+    -->
     <TransitionGroup 
       tag="ul" 
       enter-active-class="transition-all duration-500 ease-out"
