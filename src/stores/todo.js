@@ -49,7 +49,7 @@ export const useTodoStore = defineStore('todo', {
       try {
         // Try local storage first
         const stored = localStorage.getItem('todos')
-        if (stored) {
+        if (stored && JSON.parse(stored).length > 0) {
           this.todos = JSON.parse(stored)
         } else {
           // Fetch from API
